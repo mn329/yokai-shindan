@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 妖怪診断
 
-## Getting Started
+7 つの質問に答えると「あなたを妖怪に例えると何になるか」を診断し、結果を X でシェアできる Next.js アプリです。
 
-First, run the development server:
+## 開発
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # Vitest（watch モード。1 回だけなら npx vitest run）
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 環境変数
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 名前 | 用途 | 未設定時 |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | シェア URL・OGP 画像の絶対 URL（`metadataBase`） | `http://localhost:3000` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+本番では必ず設定してください。未設定だとシェアされるリンクと OGP 画像の URL が localhost を指します。
 
-## Learn More
+## 構成
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  page.tsx                          トップ（診断の入口）
+  quiz/page.tsx                     質問画面（components/Quiz を表示）
+  result/[yokaiId]/page.tsx         結果ページ（6 匹分を静的生成）
+  result/[yokaiId]/opengraph-image  結果ごとの OGP 画像
+components/
+  Quiz.tsx                          回答の状態管理と結果ページへの遷移
+  ShareButtons.tsx                  X シェア・URL コピー
+lib/
+  yokai/                            妖怪・質問データと診断ロジック（diagnose）
+  share.ts / og.ts / site.ts        シェア URL・OGP 文言・サイト URL
+proxy.ts                            未定義の妖怪 ID を本物の 404 にする
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+診断ロジックとデータは `lib/yokai/` に閉じていて、UI からは `diagnose(questions, answers, yokaiOrder)` だけを呼びます。同点のときは `YOKAI` 配列で先に定義された妖怪が選ばれます。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## OGP 画像のフォント
 
-## Deploy on Vercel
+OGP 画像には、使う文字だけを含む Noto Sans JP Bold のサブセット（`assets/og/`）を使っています。妖怪の名前・キャッチコピー・OGP の見出しを変えたら、フォントを作り直してください（ネットワーク接続が必要です）。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run og:font
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+足りない文字があると `lib/og.test.ts` が失敗するので、作り直し忘れはテストで気づけます。

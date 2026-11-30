@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { buildResultUrl, buildShareUrl } from '@/lib/share'
 import type { Yokai } from '@/lib/yokai/types'
 
@@ -20,6 +20,13 @@ const COPY_MESSAGES: Record<CopyStatus, string> = {
 
 export function ShareButtons({ yokai, siteUrl }: Props) {
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current)
+    }
+  }, [])
 
   async function copyResultUrl() {
     try {
@@ -29,7 +36,9 @@ export function ShareButtons({ yokai, siteUrl }: Props) {
     } catch {
       setCopyStatus('failed')
     }
-    setTimeout(() => setCopyStatus('idle'), 2000)
+    // 連続で押されたら前のタイマーを捨て、最後の操作から 2 秒表示する
+    if (resetTimer.current) clearTimeout(resetTimer.current)
+    resetTimer.current = setTimeout(() => setCopyStatus('idle'), 2000)
   }
 
   return (
